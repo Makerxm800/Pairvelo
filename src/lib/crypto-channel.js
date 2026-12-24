@@ -233,7 +233,14 @@ class SecureChannel extends EventEmitter {
 
   _fail(err) {
     if (this.closed) return;
-    this.emit('error', err);
+    this.failure = err;
+    // An auth failure is a normal, attacker-triggerable outcome (wrong
+    // code), and both sides of a wrong-code attempt fail: the controller
+    // cannot decrypt the host's auth frame either. EventEmitter throws on
+    // an 'error' event with no listener, which turned that race into a
+    // crash (macOS CI) whenever the side nobody was listening to failed
+    // first. Only emit when someone is listening; 'close' always fires.
+    if (this.listenerCount('error') > 0) this.emit('error', err);
     this.close();
   }
   _onClose() {

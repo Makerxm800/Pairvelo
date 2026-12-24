@@ -41,7 +41,7 @@ class Discovery extends EventEmitter {
     this.devices = new Map(); // id -> {id,name,ip,port,os,lastSeen}
     this.socket = dgram.createSocket({ type: 'udp4', reuseAddr: true });
     this.socket.on('message', (buf, rinfo) => this._onMessage(buf, rinfo));
-    this.socket.on('error', (err) => this.emit('error', err));
+    this.socket.on('error', (err) => { if (this.listenerCount('error') > 0) this.emit('error', err); });
   }
   start() {
     return new Promise((resolve) => {
