@@ -72,8 +72,13 @@ test('full pairing flow: accept, offer/answer/ice, input + clipboard messages', 
   const badCtrl = new SecureChannel(badSocket, {
     role: 'controller', code: '000000', selfName: 'Attacker', selfOs: 'linux',
   });
+  // Both sides fail a wrong-code attempt (neither can decrypt the other's
+  // auth frame), in either order depending on scheduling — listen to both
+  // immediately instead of racing whichever side errors first.
+  const badCtrlError = once(badCtrl, 'error');
   const badHost = await badHostPromise;
   assert.equal((await once(badHost, 'error')).message, 'auth-failed');
+  assert.equal((await badCtrlError).message, 'auth-failed');
   badCtrl.close(); badHost.close();
   await wait(50);
 

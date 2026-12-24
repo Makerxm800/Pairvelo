@@ -139,6 +139,7 @@ function trustedHostServer(getTrusted) {
         : '424242',
       selfName: 'Studio PC', selfOs: 'win32', selfId: 'host-device-1',
     });
+    channel.errorPromise = once(channel, 'error');
     server.emit('host', channel);
   });
   return server;
@@ -150,10 +151,11 @@ async function attempt(server, port, opts) {
     role: 'controller', selfName: 'Laptop', selfOs: 'darwin',
     selfId: 'ctrl-device-1', ...opts,
   });
-  const host = await hostPromise;
-  // Attach immediately: an auth error can fire before the test awaits it.
+  // Attach immediately, before any await: an auth error can fire on either
+  // side before the test gets to await it.
   const ctrlError = once(ctrl, 'error');
-  const hostError = once(host, 'error');
+  const host = await hostPromise;
+  const hostError = host.errorPromise;
   return { ctrl, host, ctrlError, hostError };
 }
 

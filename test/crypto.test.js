@@ -8,12 +8,16 @@ async function makePair(hostCode, controllerCode) {
   let hostRef;
   const server = net.createServer((socket) => {
     hostRef = new SecureChannel(socket, { role: 'host', code: hostCode, selfName: 'HostPC', selfOs: 'linux' });
+    // Capture errors from birth: a wrong-code attempt fails BOTH sides in
+    // either order, and an unlistened 'error' event throws.
+    hostRef.errorPromise = once(hostRef, 'error');
     server.emit('host', hostRef);
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const hostPromise = new Promise((r) => server.once('host', r));
   const socket = net.connect(server.address().port, '127.0.0.1');
   const controller = new SecureChannel(socket, { role: 'controller', code: controllerCode, selfName: 'CtrlPC', selfOs: 'win32' });
+  controller.errorPromise = once(controller, 'error');
   const host = await hostPromise;
   return { server, host, controller };
 }
@@ -35,8 +39,8 @@ test('handshake with correct code: ready both sides, messages flow encrypted', a
 
 test('wrong pairing code is rejected with auth-failed', async () => {
   const { server, host, controller } = await makePair('123456', '999999');
-  const err = await once(host, 'error');
-  assert.equal(err.message, 'auth-failed');
+  assert.equal((await host.errorPromise).message, 'auth-failed');
+  assert.equal((await controller.errorPromise).message, 'auth-failed');
   host.close(); controller.close(); server.close();
 });
 
@@ -45,6 +49,7 @@ test('tampered frame is rejected', async () => {
   let hostRef;
   const server = net.createServer((socket) => {
     hostRef = new SecureChannel(socket, { role: 'host', code: '123456', selfName: 'H', selfOs: 'linux' });
+    hostRef.on('error', () => {}); // host side may also fail; never unlistened
     server.emit('host', hostRef);
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
