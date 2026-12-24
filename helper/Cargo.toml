@@ -1,0 +1,18 @@
+[package]
+name = "pairvelo-input"
+version = "1.0.0"
+edition = "2021"
+description = "Pairvelo native input helper: fixed command set over newline-JSON on stdin"
+license = "MIT"
+
+[profile.release]
+opt-level = 2
+strip = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+enigo = { version = "=0.6.1", features = ["wayland"] }
+serde_json = "1.0"
+
+[target.'cfg(not(target_os = "linux"))'.dependencies]
+enigo = "=0.6.1"
+serde_json = "1.0"
