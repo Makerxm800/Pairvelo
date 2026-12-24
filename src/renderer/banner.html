@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pairvelo session</title>
+<style>
+  * { box-sizing: border-box; margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { background: #7f1d2d; color: #fff; height: 100vh; display: flex; align-items: center;
+         gap: 12px; padding: 10px 14px; -webkit-app-region: drag; user-select: none; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #ff5c5c; flex: none;
+         box-shadow: 0 0 0 4px rgba(255,92,92,.35); }
+  .text { flex: 1; min-width: 0; }
+  .title { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font-size: 12px; opacity: .85; }
+  button { -webkit-app-region: no-drag; border: 0; border-radius: 8px; padding: 9px 16px;
+           font-weight: 700; font-size: 13px; background: #fff; color: #7f1d2d; cursor: pointer; }
+  button:hover { background: #ffe4e6; }
+</style>
+</head>
+<body>
+  <div class="dot"></div>
+  <div class="text">
+    <div class="title" id="title">Someone is controlling this device</div>
+    <div class="sub">Pairvelo session active</div>
+  </div>
+  <button id="stop">Stop</button>
+<script>
+  window.pairvelo.onEvent((e) => {
+    if (e.type === 'banner' && e.peerName) {
+      document.getElementById('title').textContent = e.peerName + ' is controlling this device';
+    }
+  });
+  document.getElementById('stop').addEventListener('click', () => window.pairvelo.bannerStop());
+</script>
+</body>
+</html>

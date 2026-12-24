@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>webrtc test</title></head>
+<body>
+<script>
+// Dev-only WebRTC proof: two windows, canvas video track + data channel,
+// signaling relayed by the main process. Not reachable in packaged builds.
+const { ipcRenderer } = require('electron');
+const role = new URLSearchParams(location.search).get('role');
+const pc = new RTCPeerConnection({ iceServers: [] });
+const result = { role, dataReceived: null, trackReceived: false, statsFps: null };
+let dc = null;
+result.dcState = 'none'; result.candidates = []; result.pcState = 'new';
+pc.onconnectionstatechange = () => { result.pcState = pc.connectionState; };
+function send(msg) { ipcRenderer.send('test-signal', { from: role, msg }); }
+pc.onicecandidate = (e) => { if (e.candidate) result.candidates.push(e.candidate.candidate); send({ t: 'ice', candidate: e.candidate ? e.candidate.toJSON() : null }); };
+if (role === 'a') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 640; canvas.height = 360;
+  const ctx = canvas.getContext('2d');
+  let n = 0;
+  setInterval(() => { ctx.fillStyle = n++ % 2 ? '#123' : '#321'; ctx.fillRect(0, 0, 640, 360); }, 50);
+  const stream = canvas.captureStream(20);
+  pc.addTrack(stream.getVideoTracks()[0], stream);
+  dc = pc.createDataChannel('test');
+  dc.onopen = () => { result.dcState = 'open-a'; dc.send(JSON.stringify({ t: 'mouse-move', x: 0.5, y: 0.5 })); };
+  dc.onmessage = (e) => { result.dataReceived = e.data; report(); };
+  pc.createOffer().then(async (offer) => {
+    await pc.setLocalDescription(offer);
+    send({ t: 'offer', sdp: pc.localDescription.sdp });
+  });
+} else {
+  pc.ontrack = () => { result.trackReceived = true; };
+  pc.ondatachannel = (e) => {
+    dc = e.channel; result.dcState = 'channel-b-' + dc.readyState;
+    dc.onopen = () => { result.dcState = 'open-b'; };
+    dc.onmessage = (ev) => {
+      result.dataReceived = ev.data;
+      dc.send(JSON.stringify({ t: 'pong', id: 1 }));
+      setTimeout(report, 800);
+    };
+  };
+}
+ipcRenderer.on('test-signal', async (_e, { msg }) => {
+  if (msg.t === 'offer') {
+    await pc.setRemoteDescription({ type: 'offer', sdp: msg.sdp });
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    send({ t: 'answer', sdp: pc.localDescription.sdp });
+  } else if (msg.t === 'answer') {
+    await pc.setRemoteDescription({ type: 'answer', sdp: msg.sdp });
+  } else if (msg.t === 'ice' && msg.candidate) {
+    try { await pc.addIceCandidate(msg.candidate); } catch { /* stale */ }
+  }
+});
+async function report() {
+  try {
+    const stats = await pc.getStats();
+    stats.forEach((r) => {
+      if (r.type === 'inbound-rtp' && r.framesPerSecond != null) result.statsFps = r.framesPerSecond;
+      if (r.type === 'outbound-rtp' && r.framesPerSecond != null && result.statsFps == null) result.statsFps = r.framesPerSecond;
+    });
+  } catch { /* ignore */ }
+  ipcRenderer.send('test-result', result);
+}
+setTimeout(report, 12000);
+</script>
+</body></html>

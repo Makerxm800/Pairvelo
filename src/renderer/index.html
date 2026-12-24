@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<title>Pairvelo</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="../../assets/icon.png" alt="" class="brand-icon">
+    <div>
+      <div class="brand-name">Pairvelo</div>
+      <div class="brand-tag">Pair. Control. Locally.</div>
+    </div>
+  </div>
+  <div id="net-status" class="net-status">Local network only · No account · Free</div>
+  <button id="settings-gear" class="gear-btn" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false">
+      <defs>
+        <mask id="gear-hole">
+          <rect width="24" height="24" fill="#fff"></rect>
+          <circle cx="12" cy="12" r="2.9" fill="#000"></circle>
+        </mask>
+      </defs>
+      <g fill="currentColor" mask="url(#gear-hole)">
+        <circle cx="12" cy="12" r="6.4"></circle>
+        <rect x="10.5" y="2.4" width="3" height="4.4" rx="1.1"></rect>
+        <rect x="10.5" y="2.4" width="3" height="4.4" rx="1.1" transform="rotate(45 12 12)"></rect>
+        <rect x="10.5" y="2.4" width="3" height="4.4" rx="1.1" transform="rotate(90 12 12)"></rect>
+        <rect x="10.5" y="2.4" width="3" height="4.4" rx="1.1" transform="rotate(135 12 12)"></rect>
+        <rect x="10.5" y="2.4" width="3" height="4.4" rx="1.1" transform="rotate(180 12 12)"></rect>
+        <rect x="10.5" y="2.4" width="3" height="4.4" rx="1.1" transform="rotate(225 12 12)"></rect>
+        <rect x="10.5" y="2.4" width="3" height="4.4" rx="1.1" transform="rotate(270 12 12)"></rect>
+        <rect x="10.5" y="2.4" width="3" height="4.4" rx="1.1" transform="rotate(315 12 12)"></rect>
+      </g>
+    </svg>
+  </button>
+</header>
+
+<main id="view-home" class="view">
+  <div id="host-session-banner" class="session-banner hidden">
+    <span class="pulse"></span>
+    <span id="host-session-text">Someone is controlling this device</span>
+    <button id="host-send-clipboard" class="btn small ghost-light">Send my clipboard</button>
+    <button id="host-stop" class="btn small danger-light">Stop session</button>
+  </div>
+
+  <div class="grid">
+    <section class="card" id="share-card">
+      <div class="card-head">
+        <h2>Share this device</h2>
+        <label class="switch" title="Allow control requests on your local network">
+          <input type="checkbox" id="host-enabled">
+          <span class="track"></span>
+        </label>
+      </div>
+      <p class="muted">Another Pairvelo device on the same Wi-Fi can ask to control this one. Nothing happens without your Accept.</p>
+
+      <div id="share-on">
+        <label class="field-label" for="device-name">Device name</label>
+        <input id="device-name" class="input" maxlength="40" autocomplete="off">
+
+        <div class="code-box">
+          <div>
+            <div class="field-label">Pairing code</div>
+            <div id="pairing-code" class="code">------</div>
+            <div id="code-note" class="muted small">Changes every 5 minutes and after each session.</div>
+          </div>
+          <div class="code-actions">
+            <button id="copy-code" class="btn small">Copy</button>
+            <button id="rotate-code" class="btn small">New code</button>
+          </div>
+        </div>
+
+        <div class="row-between">
+          <span class="muted">This device's address</span>
+          <span><code id="host-ip">—</code> <button id="copy-ip" class="btn small">Copy</button></span>
+        </div>
+
+        <label class="field-label" for="display-select">Display to share</label>
+        <div class="row">
+          <select id="display-select" class="input grow"></select>
+          <button id="refresh-displays" class="btn">Refresh</button>
+        </div>
+        <div id="display-thumb" class="display-thumb hidden"><img id="display-thumb-img" alt="Selected display preview"></div>
+
+        <div class="toggle-row">
+          <div><strong>View only</strong><div class="muted small">They can see the screen but not control it.</div></div>
+          <label class="switch"><input type="checkbox" id="view-only"><span class="track"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div><strong>Clipboard sharing</strong><div class="muted small">Allow sending and receiving clipboard text (32 KB max).</div></div>
+          <label class="switch"><input type="checkbox" id="clipboard-enabled"><span class="track"></span></label>
+        </div>
+        <div id="input-status" class="status-line"></div>
+        <div id="host-error" class="error-line hidden"></div>
+      </div>
+      <div id="share-off" class="hidden">
+        <p class="muted">Sharing is off. Other devices can see this one is here, but it cannot be controlled until you turn Share on.</p>
+      </div>
+    </section>
+
+    <section class="card" id="control-card">
+      <div class="card-head">
+        <h2>Control another device</h2>
+        <button id="refresh-devices" class="btn small">Refresh</button>
+      </div>
+      <div class="card-subhead">
+        <h3>Saved devices</h3>
+        <button id="add-device-btn" class="btn small" type="button">Add device</button>
+      </div>
+      <div id="saved-list" class="saved-list"></div>
+      <form id="device-form" class="device-form hidden">
+        <label class="field-label" for="device-form-name">Device name</label>
+        <input id="device-form-name" class="input" maxlength="40" autocomplete="off" placeholder="Living Room PC">
+        <div id="device-form-ip-row">
+          <label class="field-label" for="device-form-ip">IP address</label>
+          <input id="device-form-ip" class="input" autocomplete="off" spellcheck="false" placeholder="192.168.1.20">
+        </div>
+        <div class="device-form-actions">
+          <button id="device-form-cancel" class="btn small" type="button">Cancel</button>
+          <button id="device-form-save" class="btn small primary" type="submit">Save device</button>
+        </div>
+        <div id="device-form-error" class="error-line hidden"></div>
+      </form>
+
+      <div class="card-subhead"><h3>Nearby devices</h3></div>
+      <p class="muted">Devices running Pairvelo on the same Wi-Fi appear here automatically.</p>
+      <div id="device-list" class="device-list">
+        <div class="empty">Looking for devices…</div>
+      </div>
+
+      <div class="divider"><span>or connect by address</span></div>
+      <label class="field-label" for="manual-ip">Device IP address</label>
+      <input id="manual-ip" class="input" placeholder="192.168.1.20" autocomplete="off" spellcheck="false">
+      <label class="field-label" for="connect-code">Pairing code from that device</label>
+      <input id="connect-code" class="input code-input" placeholder="123456" maxlength="6" inputmode="numeric" autocomplete="off">
+      <button id="connect-btn" class="btn primary big">Connect</button>
+      <div id="connect-status" class="status-line"></div>
+    </section>
+  </div>
+</main>
+
+<main id="view-session" class="view hidden">
+  <div class="session-toolbar">
+    <div class="session-title">
+      <strong id="session-peer">Device</strong>
+      <span id="session-badges"></span>
+    </div>
+    <div id="session-stats" class="stats">Connecting…</div>
+    <label class="toolbar-label">Quality
+      <select id="quality-select" class="input small-input">
+        <option value="low">Low · 540p</option>
+        <option value="balanced">Balanced · 720p</option>
+        <option value="high">High · 1080p</option>
+        <option value="max">Max · native</option>
+      </select>
+    </label>
+    <button id="send-clipboard" class="btn small">Send clipboard</button>
+    <button id="fullscreen-btn" class="btn small">Fullscreen</button>
+    <button id="disconnect-btn" class="btn small danger">Disconnect</button>
+  </div>
+  <div id="video-wrap" class="video-wrap" tabindex="0" title="Click the screen, then your mouse and keyboard control the other device">
+    <video id="remote-video" autoplay playsinline></video>
+    <div id="video-placeholder" class="video-placeholder">Waiting for the other device to accept…</div>
+  </div>
+  <div class="session-foot muted small">
+    Click the screen to capture mouse + keyboard. Press <strong>Ctrl+Alt+Shift+Q</strong> or Disconnect to end.
+    <span id="keyboard-state"></span>
+  </div>
+</main>
+
+<div id="settings-modal" class="modal popup-backdrop" aria-hidden="true">
+  <section class="modal-card settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="settings-head">
+      <h2 id="settings-title">Settings</h2>
+      <button id="settings-close" class="icon-btn" type="button" title="Close settings" aria-label="Close settings">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+          <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+        </svg>
+      </button>
+    </div>
+    <label class="field-label" for="settings-name">Device name</label>
+    <input id="settings-name" class="input" maxlength="40" autocomplete="off">
+    <label class="field-label" for="settings-quality">Default quality when controlling</label>
+    <select id="settings-quality" class="input">
+      <option value="low">Low · 540p · 15 fps</option>
+      <option value="balanced">Balanced · 720p · 30 fps</option>
+      <option value="high">High · 1080p · 30 fps</option>
+      <option value="max">Max · native · up to 60 fps</option>
+    </select>
+    <div class="toggle-row">
+      <div><strong>Allow control requests</strong><div class="muted small">Same as the Share switch.</div></div>
+      <label class="switch"><input type="checkbox" id="settings-host-enabled"><span class="track"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div><strong>View only by default</strong><div class="muted small">People you accept can watch but not control.</div></div>
+      <label class="switch"><input type="checkbox" id="settings-view-only"><span class="track"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div><strong>Clipboard sharing</strong><div class="muted small">Send and receive clipboard text during sessions.</div></div>
+      <label class="switch"><input type="checkbox" id="settings-clipboard"><span class="track"></span></label>
+    </div>
+    <div id="settings-saved" class="status-line"></div>
+
+    <h3>Trusted devices</h3>
+    <p class="muted small">Devices that paired with this computer before can reconnect
+      without the 6-digit code. You still get Accept / Decline every session —
+      nothing connects silently. Revoke removes that trust right away.</p>
+    <div id="trusted-list" class="trusted-list"></div>
+
+    <h3>Permissions &amp; help</h3>
+    <div id="permission-help"></div>
+
+    <h3>Honest limits</h3>
+    <ul class="limits">
+      <li>Works on your <strong>local network only</strong> — no account, no cloud, no internet control in this version.</li>
+      <li><strong>iPhone/iPad cannot be controlled</strong> (Apple blocks it for normal apps). Android is not in this version.</li>
+      <li>Every session needs the pairing code <em>and</em> an Accept on the device being controlled. No silent or unattended control.</li>
+      <li>Windows login and UAC secure screens cannot be controlled. macOS needs Screen Recording + Accessibility permission.</li>
+    </ul>
+    <p class="muted small" id="about-line">Pairvelo</p>
+  </section>
+</div>
+
+<div id="incoming-modal" class="modal hidden">
+  <div class="modal-card">
+    <h2>Control request</h2>
+    <p><strong id="incoming-name">A device</strong> <span class="muted" id="incoming-detail"></span>
+       wants to <span id="incoming-mode">control</span> this device.
+       <span id="incoming-trusted" class="badge trusted-badge hidden">Saved device</span></p>
+    <p class="muted small">Only accept if this is you or someone you trust, on your own network.
+       You can stop the session at any time.</p>
+    <div class="modal-actions">
+      <button id="incoming-decline" class="btn">Decline</button>
+      <button id="incoming-accept" class="btn primary">Accept</button>
+    </div>
+    <div class="muted small" id="incoming-countdown"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="app.js"></script>
+</body>
+</html>
