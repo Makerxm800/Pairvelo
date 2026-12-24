@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -47,7 +47,7 @@ jobs:
             artifact: windows-x64
             dist: npm run dist:win
           - name: macOS arm64+x64
-            os: macos-latest
+            os: macos-15
             helper-target: ""
             helper-dir: darwin-arm64
             artifact: macos-arm64-x64
@@ -60,7 +60,7 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.os == 'macos-15' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - name: Install dependencies
         run: npm ci
       - name: Install Linux native dependencies
@@ -69,7 +69,7 @@ jobs:
       - name: Build input helper
         shell: bash
         run: |
-          if [ "${{ matrix.os }}" = "macos-latest" ]; then
+          if [ "${{ matrix.os }}" = "macos-15" ]; then
             node scripts/build-helper.js aarch64-apple-darwin darwin-arm64
             node scripts/build-helper.js x86_64-apple-darwin darwin-x64
           else
