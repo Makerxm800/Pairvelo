@@ -9,10 +9,10 @@
     "start": "electron .",
     "test": "node --test \"test/*.test.js\"",
     "build:helper": "node scripts/build-helper.js",
-    "dist": "electron-builder",
-    "dist:linux": "electron-builder --linux AppImage deb",
-    "dist:win": "electron-builder --win nsis portable",
-    "dist:mac": "electron-builder --mac dmg zip"
+    "dist": "electron-builder --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb --publish never",
+    "dist:win": "electron-builder --win nsis portable --publish never",
+    "dist:mac": "electron-builder --mac dmg zip --publish never"
   },
   "devDependencies": {
     "electron": "34.5.8",
@@ -104,8 +104,16 @@
     "deb": {
       "depends": [
         "libgtk-3-0",
+        "libnotify4",
         "libnss3",
-        "libasound2"
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libdrm2",
+        "libgbm1",
+        "libasound2",
+        "libxkbcommon0"
       ]
     }
   },
