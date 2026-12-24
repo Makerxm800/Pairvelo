@@ -1,0 +1,114 @@
+{
+  "name": "pairvelo",
+  "version": "1.0.0",
+  "description": "Pairvelo \u2014 free local-network remote control for Windows, macOS and Linux. Pair. Control. Locally.",
+  "main": "src/main.js",
+  "license": "MIT",
+  "author": "Makerxm800",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "build:helper": "node scripts/build-helper.js",
+    "dist": "electron-builder",
+    "dist:linux": "electron-builder --linux AppImage deb",
+    "dist:win": "electron-builder --win nsis portable",
+    "dist:mac": "electron-builder --mac dmg zip"
+  },
+  "devDependencies": {
+    "electron": "34.5.8",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.makerxm800.pairvelo",
+    "productName": "Pairvelo",
+    "files": [
+      "src/**/*",
+      "assets/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "helper/dist",
+        "to": "helper",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Pairvelo-${version}-Windows-${arch}-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Pairvelo-${version}-Windows-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "Pairvelo-${version}-Windows-Portable.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.utilities",
+      "artifactName": "Pairvelo-${version}-macOS-${arch}.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Utility",
+      "artifactName": "Pairvelo-${version}-Linux-${arch}.${ext}",
+      "maintainer": "Makerxm800",
+      "syncDesktopName": true
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnss3",
+        "libasound2"
+      ]
+    }
+  },
+  "homepage": "https://github.com/Makerxm800/Pairvelo",
+  "desktopName": "com.makerxm800.pairvelo.desktop"
+}
