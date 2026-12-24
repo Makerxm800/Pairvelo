@@ -17,8 +17,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -38,20 +38,23 @@ jobs:
             os: ubuntu-latest
             helper-target: ""
             helper-dir: linux-x64
+            artifact: linux-x64
             dist: npm run dist:linux
           - name: Windows x64
             os: windows-latest
             helper-target: ""
             helper-dir: win32-x64
+            artifact: windows-x64
             dist: npm run dist:win
           - name: macOS arm64+x64
             os: macos-latest
             helper-target: ""
             helper-dir: darwin-arm64
+            artifact: macos-arm64-x64
             dist: npm run dist:mac
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -60,6 +63,9 @@ jobs:
           targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - name: Install dependencies
         run: npm ci
+      - name: Install Linux native dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev
       - name: Build input helper
         shell: bash
         run: |
@@ -72,9 +78,9 @@ jobs:
       - name: Package app
         run: ${{ matrix.dist }}
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: pairvelo-${{ matrix.helper-dir }}
+          name: pairvelo-${{ matrix.artifact }}
           path: |
             dist/*.exe
             dist/*.dmg

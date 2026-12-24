@@ -18,18 +18,21 @@ jobs:
           - name: Linux x64
             os: ubuntu-latest
             helper-dir: linux-x64
+            artifact: linux-x64
             dist: npm run dist:linux
           - name: Windows x64
             os: windows-latest
             helper-dir: win32-x64
+            artifact: windows-x64
             dist: npm run dist:win
           - name: macOS arm64+x64
             os: macos-latest
             helper-dir: darwin-arm64
+            artifact: macos-arm64-x64
             dist: npm run dist:mac
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -37,6 +40,9 @@ jobs:
         with:
           targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - run: npm ci
+      - name: Install Linux native dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev
       - name: Build input helper
         shell: bash
         run: |
@@ -49,9 +55,9 @@ jobs:
       - name: Package app
         run: ${{ matrix.dist }}
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: pairvelo-${{ matrix.helper-dir }}
+          name: pairvelo-${{ matrix.artifact }}
           path: |
             dist/*.exe
             dist/*.dmg
@@ -65,14 +71,15 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true
       - name: Create GitHub release with hand-written notes
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: false
+          fail_on_unmatched_files: true
           files: artifacts/*
           body: |
             **Pairvelo — Pair. Control. Locally.**
@@ -87,8 +94,10 @@ jobs:
 
             **How it works:** open Pairvelo on both computers on the same
             network, enter the 6-digit pairing code, and press Accept on the
-            device being controlled. Every session needs the code and an
-            Accept — there is no silent or unattended control.
+            device being controlled. Saved devices can reconnect without
+            re-typing the code, but every session still needs an Accept on
+            the device being controlled — there is no silent or unattended
+            control.
 
             **Honest limits:** local network only (no internet control),
             iPhone/iPad cannot be controlled, Android not in this version.
