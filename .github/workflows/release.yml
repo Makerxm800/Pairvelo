@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64
+            os: ubuntu-latest
+            helper-dir: linux-x64
+            dist: npm run dist:linux
+          - name: Windows x64
+            os: windows-latest
+            helper-dir: win32-x64
+            dist: npm run dist:win
+          - name: macOS arm64+x64
+            os: macos-latest
+            helper-dir: darwin-arm64
+            dist: npm run dist:mac
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - run: npm ci
+      - name: Build input helper
+        shell: bash
+        run: |
+          if [ "${{ matrix.os }}" = "macos-latest" ]; then
+            node scripts/build-helper.js aarch64-apple-darwin darwin-arm64
+            node scripts/build-helper.js x86_64-apple-darwin darwin-x64
+          else
+            node scripts/build-helper.js "" "${{ matrix.helper-dir }}"
+          fi
+      - name: Package app
+        run: ${{ matrix.dist }}
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pairvelo-${{ matrix.helper-dir }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.zip
+            dist/*.AppImage
+            dist/*.deb
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create GitHub release with hand-written notes
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: false
+          files: artifacts/*
+          body: |
+            **Pairvelo — Pair. Control. Locally.**
+
+            Free remote control for your own devices on your own Wi-Fi.
+            Windows, macOS and Linux. No account, no cloud.
+
+            **Downloads**
+            - Windows: Setup installer or Portable (x64)
+            - macOS: DMG or ZIP for Apple Silicon (arm64) and Intel (x64)
+            - Linux: AppImage or .deb (x64)
+
+            **How it works:** open Pairvelo on both computers on the same
+            network, enter the 6-digit pairing code, and press Accept on the
+            device being controlled. Every session needs the code and an
+            Accept — there is no silent or unattended control.
+
+            **Honest limits:** local network only (no internet control),
+            iPhone/iPad cannot be controlled, Android not in this version.
+            Windows/macOS builds are not code-signed yet, so SmartScreen /
+            Gatekeeper may warn on first launch.
